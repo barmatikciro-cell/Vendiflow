@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>VendiFlow</title>
+
+  <!-- Colore barra su Android/Chrome -->
+  <meta name="theme-color" content="#111827" />
+  <!-- PWA meta -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- PWA manifest + icone -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav id="nav">
+    <button data-view="deposito">Deposito</button>
+    <button data-view="prodotti">Prodotti</button>
+    <button data-view="furgoni">Furgoni</button>
+    <button data-view="clienti">Clienti</button>
+    <button data-view="distributori">Distributori</button>
+    <button data-view="impostazioni">Impostazioni</button>
+  </nav>
+
+  <!-- Contenuto principale renderizzato da app.js -->
+  <main id="app" class="container">
+    <div class="card"><h3>Caricamento…</h3></div>
+  </main>
+
+  <!-- Dialog riutilizzabile per tutte le azioni (ID richiesti da app.js) -->
+  <dialog id="dlg">
+    <form method="dialog" style="margin:0">
+      <h3 id="dlg-title" style="margin-top:0">Titolo</h3>
+      <div id="dlg-body">Contenuto…</div>
+      <div class="row" style="margin-top:12px">
+        <button value="cancel" class="btn-ghost col">Annulla</button>
+        <button id="dlg-ok" value="ok" class="btn-primary col">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- App -->
+  <script defer src="app.js"></script>
+
+  <!-- Registrazione service worker -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .catch(err => console.error('SW register error', err));
+      });
+    }
+  </script>
+</body>
+</html>

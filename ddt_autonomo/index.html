@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DDT — Tentata Vendita</title>
+<style>
+  :root{ --g:#2ea44f; --g2:#1f7a39; --txt:#222; --mut:#888; --bd:#dcdcdc; --bg:#f7f8f9; --card:#ffffff; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial,sans-serif;color:#222;background:var(--bg)}
+  header{display:flex;gap:10px;align-items:center;padding:10px;background:#fff;border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
+  .wrap{max-width:1100px;margin:0 auto;padding:12px}
+  h1{font-size:22px;margin:8px 0 12px}
+  .btn{border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}
+  .btn-green{background:var(--g);color:#fff}
+  .btn-green:hover{background:var(--g2)}
+  .btn-ghost{background:#eef5f0;color:#175c33}
+  .btn-red{background:#e65555;color:#fff}
+  .btn-mini{padding:6px 10px;border-radius:8px;border:1px solid #cfd3d7;background:#fff}
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px}
+  label{font-size:12px;color:#555;margin-bottom:4px;display:block}
+  input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:#fff}
+  .row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+  .mut{font-size:12px;color:var(--mut)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px;border-bottom:1px solid var(--bd);text-align:left}
+  th{font-size:12px;color:#555;background:#fbfbfb}
+  #r-tab tbody tr:hover{background:#f5f7f8}
+  .tot{display:flex;justify-content:flex-end;gap:10px;align-items:center;margin-top:8px}
+  .footer-actions{display:flex;gap:10px;margin-top:12px}
+  @media (max-width:860px){ .grid{grid-template-columns:repeat(6,1fr)} }
+  @media (max-width:600px){ .grid{grid-template-columns:repeat(2,1fr)} }
+
+  /* Mittente fisso */
+  #mit-sel, #mit-add { display:none !important; }
+  #mit-info.readonly-box{ border:1px solid var(--bd); border-radius:10px; padding:10px; background:#fff; line-height:1.35; color:#222; margin-top:4px; }
+
+  /* Stampa */
+  @page { size: A4; margin: 14mm 12mm; }
+  @media print{ .noprint{ display:none !important } }
+</style>
+
+<style>
+@media print{
+  #brand { display:flex !important; align-items:center; justify-content:space-between;
+           margin-bottom:12px !important; border-bottom:1px solid #ccc; padding-bottom:8px; }
+  #brand-logo { max-height:60px !important; }
+  #brand-text { text-align:right; font-size:13px; line-height:1.2; }
+}
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <button id="btnBack" class="btn btn-ghost">DDT</button>
+  <button id="btnPrintDay" class="btn btn-green">STAMPA DDT GIORNALIERO</button>
+</header>
+
+<!-- Banner anti-popup / buffer -->
+<div id="auto-ddt-banner" class="wrap noprint" style="display:none">
+  <div class="card" style="display:flex;gap:10px;align-items:center;justify-content:space-between">
+    <div id="auto-ddt-text">Ho preparato un DDT dalla ricarica semplice.</div>
+    <div style="display:flex;gap:8px">
+      <button id="btnOpenBuffered" class="btn btn-green">Apri DDT generato</button>
+      <button id="btnDismissBuffered" class="btn btn-mini">Nascondi</button>
+    </div>
+  </div>
+</div>
+
+<section id="brand" class="wrap" style="display:flex;align-items:center;gap:16px;margin:10px 12px 18px">
+  <img id="brand-logo" alt="Logo" style="max-height:72px;display:none;border-radius:6px" />
+  <div id="brand-text" style="line-height:1.25">
+    <div style="font-weight:700;font-size:18px">BARMATIK di Ciro Dota</div>
+    <div>Via Pomintella 61 — 80049 Somma Vesuviana (NA)</div>
+    <div>P.IVA 09485231212 — Cell. 351 298 5833</div>
+  </div>
+  <button id="btnLogo" class="btn-mini" style="margin-left:auto">Carica logo</button>
+</section>
+
+<div class="wrap">
+  <h1>DDT — Tentata Vendita</h1>
+
+  <!-- Intestazione -->
+  <div class="card" style="margin-bottom:10px">
+    <div class="grid">
+      <div class="col" style="grid-column:span 3">
+        <label>Data</label>
+        <input id="ddt-date" type="date">
+      </div>
+      <div class="col" style="grid-column:span 3">
+        <label>Numero</label>
+        <input id="ddt-num" value="0000-0000">
+      </div>
+      <div class="col" style="grid-column:span 3">
+        <label>Colli (auto)</label>
+        <input id="ddt-colli" type="number" value="0" readonly>
+      </div>
+      <div class="col" style="grid-column:span 3">
+        <label>Ora partenza</label>
+        <input id="ddt-ora" type="time">
+      </div>
+    </div>
+  </div>
+
+  <!-- Anagrafiche -->
+  <div class="card" style="margin-bottom:10px">
+    <div class="grid">
+      <div class="col" style="grid-column:span 6">
+        <label>Mittente</label>
+        <div class="row">
+          <select id="mit-sel"></select>
+          <button id="mit-add" class="btn btn-green">+ aggiungi</button>
+        </div>
+        <div id="mit-info" class="mut"></div>
+      </div>
+
+      <div class="col" style="grid-column:span 6">
+        <label>Destinatario</label>
+        <div class="row">
+          <select id="dest-sel"></select>
+          <button id="dest-add" class="btn btn-green">+ aggiungi</button>
+        </div>
+        <div id="dest-info" class="mut"></div>
+      </div>
+
+      <div class="col" style="grid-column:span 4">
+        <label>Causale</label>
+        <div class="row">
+          <select id="causale"></select>
+          <button id="causale-add" class="btn btn-green">+ aggiungi</button>
+        </div>
+      </div>
+
+      <div class="col" style="grid-column:span 4">
+        <label>Aspetto beni</label>
+        <div class="row">
+          <select id="aspetto"></select>
+          <button id="aspetto-add" class="btn btn-green">+ aggiungi</button>
+        </div>
+      </div>
+
+      <div class="col" style="grid-column:span 4">
+        <label>Porto</label>
+        <div class="row">
+          <select id="porto"></select>
+          <button id="porto-add" class="btn btn-green">+ aggiungi</button>
+        </div>
+      </div>
+
+      <div class="col" style="grid-column:span 6">
+        <label>Trasporto a mezzo</label>
+        <div class="row">
+          <select id="trasporto"></select>
+          <button id="trasporto-add" class="btn btn-green">+ aggiungi</button>
+        </div>
+      </div>
+
+      <div class="col" style="grid-column:span 6">
+        <label>Vettore</label>
+        <div class="row">
+          <select id="vettore"></select>
+          <button id="vettore-add" class="btn btn-green">+ aggiungi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prodotti -->
+  <div class="card">
+    <div class="grid">
+      <div class="col" style="grid-column:span 3">
+        <label>Codice / Barcode</label>
+        <input id="p-code" placeholder="Codice / Barcode">
+      </div>
+      <div class="col" style="grid-column:span 5">
+        <label>Descrizione</label>
+        <input id="p-desc" placeholder="Descrizione">
+      </div>
+      <div class="col" style="grid-column:span 2">
+        <label>Q.tà</label>
+        <input id="p-qty" type="number" min="1" value="1" inputmode="numeric">
+      </div>
+      <div class="col" style="grid-column:span 1">
+        <label>UM</label>
+        <select id="p-um">
+          <option value="pz">pz</option>
+          <option value="cf">cf</option>
+          <option value="kg">kg</option>
+        </select>
+      </div>
+      <div class="col" style="grid-column:span 1;display:flex;align-items:end">
+        <button id="add-row" class="btn btn-green" style="width:100%">Aggiungi riga</button>
+      </div>
+    </div>
+
+    <div style="margin-top:10px;overflow:auto">
+      <table id="r-tab">
+        <thead>
+        <tr>
+          <th style="width:22%">Codice</th>
+          <th>Descrizione</th>
+          <th style="width:12%">Q.tà</th>
+          <th style="width:10%">UM</th>
+          <th style="width:12%">Azioni</th>
+        </tr>
+        </thead>
+        <tbody id="r-tab-body"></tbody>
+      </table>
+      <div class="tot"><span class="mut">Totale colli (auto):</span> <b id="tot-colli">0</b></div>
+    </div>
+
+    <div class="footer-actions">
+      <button id="preview" class="btn btn-ghost">Anteprima</button>
+      <button id="gen" class="btn btn-green">Genera DDT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SCRIPT ==================== -->
+<script>
+/* ===== Helpers ===== */
+const $=s=>document.querySelector(s);
+const todayISO=()=>new Date().toISOString().slice(0,10);
+
+/* Mittente fisso (HTML per stampa) */
+const FIXED_MITT_HTML = `
+  <div><b>BARMATIK di Ciro Dota</b></div>
+  <div>Via Pomintella 61 — 80049 Somma Vesuviana (NA)</div>
+  <div>P.IVA 09485231212 — Cell. 351 298 5833</div>
+`;
+
+/* Logo in localStorage */
+function renderBrand(){
+  const img = $('#brand-logo');
+  const b64 = localStorage.getItem('DDT_LOGO_B64');
+  if (b64) { img.src = b64; img.style.display = 'block'; }
+  else { img.removeAttribute('src'); img.style.display = 'none'; }
+}
+document.querySelector('#btnLogo')?.addEventListener('click', ()=>{
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+  inp.onchange=()=>{
+    const f=inp.files&&inp.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{ try{ localStorage.setItem('DDT_LOGO_B64', r.result); renderBrand(); alert('Logo salvato.'); }catch(e){ alert('Immagine troppo grande.'); } };
+    r.readAsDataURL(f);
+  };
+  inp.click();
+});
+
+/* Rubrica & Opzioni (solo destinatario visibile) */
+const STORE={"mitt":"DDT_RUB_MITT","dest":"DDT_RUB_DEST","opt":"DDT_OPTIONS"};
+const defaultOpts={ causali:["Tentata Vendita"], aspetto:["Colli / Scatole","Cassette","Bancale"], porto:["Franco","Assegnato"], trasporto:["Furgone aziendale","Corriere","Automezzo proprio"], vettore:["Automezzo proprio","Azienda","Terzo vettore"] };
+const loadOpt=()=>{ try{return JSON.parse(localStorage.getItem(STORE.opt))||defaultOpts}catch{return defaultOpts} };
+const saveOpt=o=>localStorage.setItem(STORE.opt, JSON.stringify(o));
+const loadList=k=>{ try{return JSON.parse(localStorage.getItem(STORE[k]))||[]}catch{return []} };
+const saveList=(k,v)=>localStorage.setItem(STORE[k], JSON.stringify(v));
+
+function fillAnagrafiche(){
+  const mitt=[{id:"BARMATIK_MAIN", ragione:"BARMATIK di Ciro Dota — Via Pomintella 61 — 80049 Somma Vesuviana (NA) — P.IVA 09485231212 — Cell. 351 298 5833"}];
+  const dest=loadList("dest");
+  $("#mit-sel").innerHTML = `<option value="${mitt[0].id}">${mitt[0].ragione}</option>`;
+  $("#dest-sel").innerHTML = `<option value="">— Seleziona —</option>${dest.map(m=>`<option value="${m.id}">${m.ragione}</option>`).join("")}`;
+  showInfo("mitt"); showInfo("dest");
+}
+function showInfo(kind){
+  const list= kind==="mitt"
+    ? [{id:"BARMATIK_MAIN", ragione:"BARMATIK di Ciro Dota", indirizzo:"Via Pomintella 61 — 80049 Somma Vesuviana (NA)", piva:"09485231212", tel:"351 298 5833"}]
+    : loadList("dest");
+  const sel = kind==="mitt" ? $("#mit-sel") : $("#dest-sel");
+  const box = kind==="mitt" ? $("#mit-info") : $("#dest-info");
+  const o = kind==="mitt" ? list[0] : list.find(x=>x.id===sel.value);
+  box.innerHTML = o
+    ? `${kind==="mitt" ? "BARMATIK di Ciro Dota<br>Via Pomintella 61 — 80049 Somma Vesuviana (NA)<br>P.IVA 09485231212 — Cell. 351 298 5833"
+                       : (o.indirizzo? `${o.indirizzo} — `:"")+ (o.piva? `P.IVA ${o.piva}`:"")}`
+    : "";
+  if(kind==="mitt") box.classList.add('readonly-box');
+}
+function addAnag(kind){
+  const ragione = prompt("Ragione sociale:","")?.trim(); if(!ragione) return;
+  const indirizzo = prompt("Indirizzo (via, CAP, città):","")?.trim()||"";
+  const piva = prompt("Partita IVA / CF:","")?.trim()||"";
+  const tel = prompt("Telefono (opzionale):","")?.trim()||"";
+  const list = loadList(kind);
+  list.push({id:crypto.randomUUID?.()||Math.random().toString(36).slice(2),ragione,indirizzo,piva,tel});
+  saveList(kind,list); fillAnagrafiche();
+}
+function fillOptions(){
+  const o=loadOpt();
+  $("#causale").innerHTML=o.causali.map(x=>`<option>${x}</option>`).join("");
+  $("#aspetto").innerHTML=o.aspetto.map(x=>`<option>${x}</option>`).join("");
+  $("#porto").innerHTML=o.porto.map(x=>`<option>${x}</option>`).join("");
+  $("#trasporto").innerHTML=o.trasporto.map(x=>`<option>${x}</option>`).join("");
+  $("#vettore").innerHTML=o.vettore.map(x=>`<option>${x}</option>`).join("");
+  const addOpt=(key,label)=>{
+    const val=prompt(label+":"); if(!val) return;
+    const oo=loadOpt(); (oo[key]??=[]).push(val); saveOpt(oo); fillOptions();
+  };
+  $("#causale-add").onclick=()=>addOpt("causali","Nuova causale");
+  $("#aspetto-add").onclick=()=>addOpt("aspetto","Nuovo aspetto beni");
+  $("#porto-add").onclick=()=>addOpt("porto","Nuovo porto");
+  $("#trasporto-add").onclick=()=>addOpt("trasporto","Nuovo trasporto a mezzo");
+  $("#vettore-add").onclick=()=>addOpt("vettore","Nuovo vettore");
+}
+
+/* Prodotti */
+function recalcColli(){
+  let tot=0;
+  $("#r-tab-body").querySelectorAll("tr").forEach(tr=>{
+    const q = parseInt(tr.dataset.qty||tr.children[2].textContent,10);
+    if(!isNaN(q)) tot+=q;
+  });
+  $("#ddt-colli").value = tot;
+  $("#tot-colli").textContent = tot;
+}
+function addRow({code,desc,qty,um="pz"}){
+  const tr=document.createElement("tr");
+  tr.dataset.code=code||""; tr.dataset.desc=desc||code||""; tr.dataset.qty=qty||1; tr.dataset.um=um||"pz";
+  tr.innerHTML = `
+    <td>${tr.dataset.code}</td>
+    <td>${tr.dataset.desc}</td>
+    <td style="white-space:nowrap">${tr.dataset.qty}</td>
+    <td>${tr.dataset.um}</td>
+    <td class="actions"><button class="btn-mini btn-red" onclick="this.closest('tr').remove();recalcColli()">x</button></td>`;
+  $("#r-tab-body").appendChild(tr);
+  recalcColli();
+}
+$("#add-row").onclick=()=>{
+  let code=$("#p-code").value.trim(), desc=$("#p-desc").value.trim(), qty=parseInt($("#p-qty").value,10), um=$("#p-um").value||"pz";
+  if(!code && !desc){
+    code = prompt("Codice / Barcode:","")?.trim()||"";
+    if(!code) return;
+    desc = prompt("Descrizione:", code)?.trim()||code;
+    qty = parseInt(prompt("Q.tà:","1"),10); if(isNaN(qty)||qty<=0) qty=1;
+    um = "pz";
+  }else{
+    if(isNaN(qty)||qty<=0) qty=1;
+  }
+  addRow({code,desc,qty,um});
+  $("#p-code").value=""; $("#p-desc").value=""; $("#p-qty").value="1"; $("#p-um").value="pz";
+  $("#p-code").focus();
+};
+
+/* Utility: crea opzione se non esiste e seleziona */
+function ensureOptionAndSelect(selId, text){
+  const sel = document.querySelector(selId);
+  if(!sel || !text) return;
+  const t = String(text).trim();
+  let idx = Array.from(sel.options).findIndex(o=>o.textContent.trim()===t);
+  if(idx < 0){
+    const opt = document.createElement('option');
+    opt.value = t; opt.textContent = t;
+    sel.appendChild(opt);
+    idx = sel.options.length - 1;
+  }
+  sel.selectedIndex = Math.max(0, idx);
+}
+
+/* Numerazione DDT */
+const seqKey=()=> "DDT_NUM_SEQ_" + (new Date()).getFullYear();
+const readSeq=()=>{ const n=parseInt(localStorage.getItem(seqKey())||"0",10); return isNaN(n)?0:n; };
+const writeSeq=n=>localStorage.setItem(seqKey(), String(n));
+const pad4=n=>(n<10?"000":n<100?"00":n<1000?"0":"")+n;
+function ensureNumberOnLoad(){
+  const el=$("#ddt-num"); if(!el) return;
+  const v=(el.value||"").trim();
+  if(!v || /^\d{4}-0{3,4}$/.test(v)){
+    const y=(new Date()).getFullYear(), next=readSeq()+1;
+    el.value = `${y}-${pad4(next)}`;
+  }
+}
+function syncSeqWithCurrent(){
+  const el=$("#ddt-num"); if(!el) return;
+  const m = /^(\d{4})-(\d{4})$/.exec(el.value.trim()); if(!m) return;
+  const yearNow = String((new Date()).getFullYear());
+  if (m[1] !== yearNow) return;
+  const num=parseInt(m[2],10), cur=readSeq(); if(num>cur) writeSeq(num);
+}
+function nextDdtNumber(){
+  const y = (new Date()).getFullYear();
+  const n = readSeq() + 1;
+  writeSeq(n);
+  return `${y}-${pad4(n)}`;
+}
+
+/* Raccolta doc */
+function escapeHtml(x){ return (x??"").toString().replace(/[&<>]/g, m=>({"&":"&amp;","<":"&gt;"}[m])); }
+function collectDoc(source){
+  if(source && source.rows){
+    return {
+      date: source.date || todayISO(),
+      time: source.ora_partenza || source.time || "",
+      number: source.number || "",
+      colli: source.colli ?? (source.rows||[]).reduce((a,r)=>a+(+r.qty||0),0),
+      causale: source.causale || "Tentata Vendita",
+      aspetto: source.aspetto || "Colli / Scatole",
+      porto: source.porto || "Franco",
+      trasporto: source.trasporto || "Furgone aziendale",
+      vettore: source.vettore || "Automezzo proprio",
+      mittente: source.mittente || { ragione:"BARMATIK di Ciro Dota" },
+      destinatario: source.destinatario || { ragione:"" },
+      rows: source.rows || []
+    };
+  }
+  const rows = Array.from(document.querySelectorAll("#r-tab-body tr")).map(tr=>({
+    code: (tr.children[0]?.textContent||"").trim(),
+    desc: (tr.children[1]?.textContent||"").trim(),
+    qty:  +(tr.children[2]?.textContent||"0"),
+    um:   (tr.children[3]?.textContent||"pz").trim()
+  }));
+  const colli = rows.reduce((a,r)=>a+(+r.qty||0),0);
+  const destSel = $("#dest-sel");
+  const destTxt = destSel?.selectedIndex>0
+      ? destSel.options[destSel.selectedIndex].textContent.trim()
+      : (destSel?.options?.[0]?.textContent.trim() || "");
+  return {
+    date: ($("#ddt-date")?.value || todayISO()),
+    time: ($("#ddt-ora")?.value || ""),
+    number: ($("#ddt-num")?.value || ""),
+    colli,
+    causale: $("#causale")?.value || "",
+    aspetto: $("#aspetto")?.value || "",
+    porto: $("#porto")?.value || "",
+    trasporto: $("#trasporto")?.value || "",
+    vettore: $("#vettore")?.value || "",
+    mittente: { ragione:"BARMATIK di Ciro Dota" },
+    destinatario: { ragione: destTxt },
+    rows
+  };
+}
+
+/* ========== Archivio (niente dedup per firma) ========== */
+const ARCH_KEY = "DDT_ARCHIVE_V1";
+const BUF_KEY  = "DDT_AUTO_BUFFER_V1";
+const PREFILL_KEY = "DDT_PREFILL_SIMPLE";
+
+const loadArchive = () => { try{ return JSON.parse(localStorage.getItem(ARCH_KEY))||[] }catch{ return [] } };
+const saveArchive = arr => localStorage.setItem(ARCH_KEY, JSON.stringify(arr));
+
+/* Pulisce solo i vecchi "AUTO", non deduplica per firma */
+function purgeArchive(){
+  const arr = loadArchive();
+  const cleaned = [];
+  for (const d of arr){
+    const num = (d?.number||"").toString();
+    if (num.includes("AUTO")) continue;
+    cleaned.push(d);
+  }
+  saveArchive(cleaned);
+}
+
+/* Controlla solo i doppioni di numero */
+function addToArchive(doc){
+  const arr = loadArchive();
+  const filtered = arr.filter(d => {
+    const sameNum = (d?.number||"") === (doc?.number||"");
+    const isAuto  = (d?.number||"").includes("AUTO");
+    return !sameNum && !isAuto;
+  });
+  filtered.unshift(doc);
+  saveArchive(filtered);
+  renderArchive();
+}
+
+/* ====== Anteprima con buffer (NO auto print) ====== */
+window.openPrint = function(doc){
+  if (window.__PRINTING__) return;
+  window.__PRINTING__ = true;
+  setTimeout(()=>{ window.__PRINTING__ = false; }, 1200);
+
+  doc = doc || collectDoc();
+
+  const w = window.open("", "DDT_PRINT");
+  if(!w){
+    try { localStorage.setItem(BUF_KEY, JSON.stringify(doc)); } catch {}
+    const bn = document.querySelector("#auto-ddt-banner");
+    if (bn) bn.style.display = "block";
+    const txt = document.querySelector("#auto-ddt-text");
+    if (txt) txt.textContent = "Ho pronto un DDT in attesa di apertura.";
+    const btn = document.querySelector("#btnOpenBuffered");
+    if (btn) btn.textContent = "Apri DDT generato";
+    alert("Il browser ha bloccato la finestra. Tocca “Apri DDT generato”.");
+    return;
+  }
+
+  const brandImgB64 = localStorage.getItem('DDT_LOGO_B64') || "";
+  const brandTextHTML = (document.querySelector('#brand-text')?.innerHTML ||
+    'BARMATIK di Ciro Dota<br>Via Pomintella 61 — 80049 Somma Vesuviana (NA)<br>P.IVA 09485231212 — Cell. 351 298 5833');
+  const when = (doc.date||todayISO()) + (doc.time ? " · " + doc.time : "");
+  const rowsHTML = (doc.rows||[]).map((r,i)=>`
+    <tr class="${i%2?'odd':'even'}">
+      <td>${escapeHtml(r.code||"")}</td>
+      <td>${escapeHtml(r.desc||"")}</td>
+      <td class="num">${r.qty||0}</td>
+      <td>${escapeHtml(r.um||"pz")}</td>
+    </tr>`).join("");
+
+  w.document.open();
+  w.document.write(`<!doctype html>
+<meta charset="utf-8">
+<title>DDT ${escapeHtml(doc.number||"")}</title>
+<style>
+  @page { size: A4; margin: 14mm 12mm; }
+  body{ font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; color:#111; }
+  .print-table{ display: table; width:100%; }
+  .print-header{ display: table-header-group; }
+  .print-body{ display: table-row-group; }
+  .mut{ color:#666; font-size:12px }
+  .brand-row{ display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #ccc; padding:8px 0 10px; margin:0 0 8px; }
+  .brand-col-left{ display:flex; align-items:center; gap:12px; }
+  .brand-logo{ max-height:60px; border-radius:6px; ${brandImgB64 ? '' : 'display:none;'} }
+  .brand-text{ text-align:right; font-size:13px; line-height:1.2; }
+  h1{ font-size:20px; margin:6px 0 4px }
+  .meta{ display:grid; grid-template-columns: repeat(3,1fr); gap:6px; margin:6px 0 10px }
+  .box{ border:1px solid #ddd; border-radius:8px; padding:8px }
+  .title{ font-size:12px; color:#555; margin-bottom:4px }
+  table.items{ width:100%; border-collapse:collapse; margin-top:6px; }
+  table.items th, table.items td{ border:1px solid #e5e7eb; padding:6px 8px; }
+  table.items th{ background:#f6f8fa; text-align:left; font-size:12px; }
+  tr.even td{ background:#fff; } tr.odd td{ background:#fafafa; }
+  .num{ text-align:right; }
+  .tot{ text-align:right; margin-top:8px; font-weight:700 }
+  footer{ display:flex; justify-content:space-between; margin-top:14px; font-size:12px }
+  .sign{ width:48%; border:1px dashed #bbb; border-radius:8px; padding:10px; min-height:60px }
+  .noprint{ margin:8px 0 }
+  .toolbar{ position:sticky; top:0; background:#fff; padding:8px 0; display:flex; gap:8px; border-bottom:1px solid #eee; margin-bottom:8px }
+  .btn{ border:1px solid #cfd3d7; padding:8px 12px; border-radius:8px; cursor:pointer; }
+</style>
+
+<div class="toolbar noprint">
+  <button class="btn" onclick="window.print()">🖨️ STAMPA</button>
+  <button class="btn" onclick="window.close()">Chiudi</button>
+</div>
+
+<div class="print-table">
+  <div class="print-header">
+    <div class="brand-row">
+      <div class="brand-col-left">
+        <img class="brand-logo" src="${brandImgB64}">
+        <div>
+          <div class="mut">Documento di Trasporto (DDT)</div>
+          <h1 style="margin:2px 0 0">Tentata Vendita</h1>
+          <div class="mut">Numero: <b>${escapeHtml(doc.number||"")}</b> · Data/Ora: <b>${escapeHtml(when)}</b> · Colli: <b>${doc.colli||0}</b></div>
+        </div>
+      </div>
+      <div class="brand-text">${brandTextHTML}</div>
+    </div>
+  </div>
+
+  <div class="print-body">
+    <section class="meta">
+      <div class="box"><div class="title">Mittente</div><div>${FIXED_MITT_HTML}</div></div>
+      <div class="box"><div class="title">Destinatario</div><div><b>${escapeHtml(doc.destinatario?.ragione||"")}</b></div></div>
+      <div class="box">
+        <div class="title">Info Trasporto</div>
+        <div>Causale: ${escapeHtml(doc.causale||"")}</div>
+        <div>Aspetto beni: ${escapeHtml(doc.aspetto||"")}</div>
+        <div>Porto: ${escapeHtml(doc.porto||"")}</div>
+        <div>Trasporto: ${escapeHtml(doc.trasporto||"")}</div>
+        <div>Vettore: ${escapeHtml(doc.vettore||"")}</div>
+      </div>
+    </section>
+
+    <table class="items">
+      <thead>
+        <tr><th style="width:22%">Codice</th><th>Descrizione</th><th style="width:12%">Q.tà</th><th style="width:10%">UM</th></tr>
+      </thead>
+      <tbody>${rowsHTML}</tbody>
+    </table>
+    <div class="tot">Totale colli: ${doc.colli||0}</div>
+
+    <footer>
+      <div class="sign">Firma Conducente / Timbro</div>
+      <div class="sign">Firma Destinatario / Timbro</div>
+    </footer>
+  </div>
+</div>`);
+  w.document.close();
+  // anteprima: niente w.print() automatico
+}
+
+function renderArchive(){
+  const arr = loadArchive();
+  const tbl = document.querySelector("#ddt-archive");
+  const empty = document.querySelector("#ddt-archive-empty");
+  if(!tbl || !empty) return;
+  const tbody = tbl.querySelector("tbody");
+  if(!arr.length){ tbl.style.display="none"; empty.style.display="block"; tbody.innerHTML=""; return; }
+  empty.style.display="none"; tbl.style.display="table";
+  tbody.innerHTML = arr.map((d,idx)=>{
+    const righe = (d.rows||[]).map(r=>`${r.code} — ${r.desc} (${r.qty} ${r.um||"pz"})`).join("<br>");
+    return `<tr>
+      <td style="padding:6px;border-bottom:1px solid #eee">${d.date||""}</td>
+      <td style="padding:6px;border-bottom:1px solid #eee">${d.number||""}</td>
+      <td style="padding:6px;border-bottom:1px solid #eee">BARMATIK di Ciro Dota</td>
+      <td style="padding:6px;border-bottom:1px solid #eee">${d.destinatario?.ragione||""}</td>
+      <td style="padding:6px;border-bottom:1px solid #eee;text-align:right">${d.colli||0}</td>
+      <td style="padding:6px;border-bottom:1px solid #eee">${righe}</td>
+      <td style="padding:6px;border-bottom:1px solid #eee;text-align:center">
+        <button data-idx="${idx}" class="btn-mini" data-act="reopen">Apri</button>
+        <button data-idx="${idx}" class="btn-mini" data-act="print">Stampa</button>
+        <button data-idx="${idx}" class="btn-mini" data-act="del">Elimina</button>
+      </td>
+    </tr>`;
+  }).join("");
+  tbody.querySelectorAll("button").forEach(b=>{
+    b.onclick = ()=>{
+      const idx = +b.dataset.idx, act=b.dataset.act, doc=loadArchive()[idx];
+      if(act==="del"){
+        if(confirm("Eliminare questo DDT dall'archivio?")){
+          const arr=loadArchive(); arr.splice(idx,1); saveArchive(arr); renderArchive();
+        }
+        return;
+      }
+      if(act==="reopen"){ fillFormFromDoc(doc); window.scrollTo({top:0,behavior:"smooth"}); return; }
+      if(act==="print"){ openPrint(doc); }
+    };
+  });
+}
+function fillFormFromDoc(d){
+  const set = (s,v)=>{ const el=document.querySelector(s); if(el) el.value=v??""; };
+  set("#ddt-date", d.date||"");
+  set("#ddt-num", d.number||"");
+  set("#ddt-colli", d.colli||0);
+  set("#ddt-ora", d.time||"");
+  const selByText = (selId, text)=>{
+    const sel = document.querySelector(selId); if(!sel) return;
+    const idx = Array.from(sel.options).findIndex(o=>o.textContent.trim()===text);
+    sel.selectedIndex = idx>=0 ? idx : 0;
+  };
+  selByText("#dest-sel", d.destinatario?.ragione||"");
+  const tbody = document.querySelector("#r-tab-body"); tbody.innerHTML="";
+  (d.rows||[]).forEach(r=> addRow({code:r.code,desc:r.desc,qty:r.qty,um:r.um||"pz"}));
+  recalcColli();
+}
+
+/* ===== Prefill dalla Ricarica Semplice con conferma ===== */
+let __PREFILL_LOCK = false;
+
+function prefillFromVan(){
+  try{
+    if (__PREFILL_LOCK) return;
+
+    const raw = localStorage.getItem(PREFILL_KEY);
+    if(!raw) return;
+
+    let data;
+    try { data = JSON.parse(raw); }
+    catch(e){
+      console.error("DDT_PREFILL_SIMPLE JSON non valido:", e, raw);
+      try{ localStorage.removeItem(PREFILL_KEY); }catch{}
+      return;
+    }
+
+    __PREFILL_LOCK = true;
+
+    // 1) Popola righe sul form (senza numerare/generare)
+    $("#r-tab-body").innerHTML = "";
+    (data.rows||[]).forEach(r=>{
+      const qty = Number(r.qty)||1;
+      addRow({ code:r.code, desc:(r.name||r.desc||r.codice||""), qty, um:(r.um||"pz") });
+    });
+    if (data.date) $("#ddt-date").value = data.date;
+
+    // Destinatario
+    const dRaw = data.destinatario;
+    const destName = (typeof dRaw === "string" ? dRaw
+                    : (dRaw && dRaw.ragione) ? dRaw.ragione
+                    : (data.distributore || data.cliente || data.customer || ""))
+                    .toString().trim();
+    if(destName){ ensureOptionAndSelect("#dest-sel", destName); showInfo("dest"); }
+
+    recalcColli();
+
+    // se non ci sono righe, non procedo
+    const rowsCount = document.querySelectorAll("#r-tab-body tr").length;
+    if(!rowsCount){
+      alert("La ricarica semplice non ha righe. Nessun DDT generato.");
+      return;
+    }
+
+    // 2) Conferma utente (gesto → popup OK)
+    const colli = +($("#ddt-colli").value||0);
+    const msg = `Generare e salvare il DDT${destName?` per "${destName}"`:''} (${colli} colli)?`;
+    if (!confirm(msg)) { return; }
+
+    // 3) Numerazione e documento finale
+    const numEl = $("#ddt-num");
+    const newNumber = nextDdtNumber();
+    if (numEl) numEl.value = newNumber;
+
+    const doc = collectDoc({ ...data, number: newNumber, destinatario: { ragione: destName } });
+
+    // 4) Archivio + anteprima
+    addToArchive(JSON.parse(JSON.stringify(doc)));
+    purgeArchive();
+    openPrint(doc);
+
+  }catch(e){
+    console.error("Prefill VAN error", e);
+  } finally {
+    try { localStorage.removeItem(PREFILL_KEY); } catch {}
+    __PREFILL_LOCK = false;
+  }
+}
+
+/* Init */
+document.addEventListener("DOMContentLoaded",()=>{
+  if (window.__DDT_INIT__) return;
+  window.__DDT_INIT__ = true;
+
+  $("#btnBack").onclick=()=>history.back();
+  $("#btnPrintDay").onclick=()=>window.print();
+  renderBrand();
+
+  if(!$("#ddt-date").value) $("#ddt-date").value=todayISO();
+  if(!$("#ddt-ora").value){
+    const d=new Date();
+    $("#ddt-ora").value = `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  }
+  ensureNumberOnLoad();
+
+  fillOptions();
+  fillAnagrafiche();
+  $("#mit-sel").onchange=()=>showInfo("mitt");
+  $("#dest-sel").onchange=()=>showInfo("dest");
+  $("#mit-add").onclick=()=>addAnag("mitt");
+  $("#dest-add").onclick=()=>addAnag("dest");
+
+  // anti tap ripetuti sul bottone
+  $("#gen").addEventListener("click", ()=>{
+    const btn = $("#gen"); btn.disabled = true; setTimeout(()=>btn.disabled=false, 1200);
+    syncSeqWithCurrent();
+    const doc = collectDoc();
+    if((+doc.colli||0)===0) doc.colli = (doc.rows||[]).reduce((a,x)=>a+(+x.qty||0),0);
+    addToArchive(JSON.parse(JSON.stringify(doc)));
+    purgeArchive();
+    openPrint(doc);
+  });
+  $("#preview").onclick=()=> openPrint();
+
+  // archivio & prefill iniziali
+  purgeArchive();
+  prefillFromVan();
+  renderArchive();
+
+  // Gestione buffer anti-popup
+  const bn = $("#auto-ddt-banner");
+  $("#btnOpenBuffered")?.addEventListener("click", ()=>{
+    try {
+      const raw = localStorage.getItem(BUF_KEY);
+      if (!raw) { alert("Nessun DDT in attesa."); return; }
+      const doc = JSON.parse(raw);
+      localStorage.removeItem(BUF_KEY);
+      if (bn) bn.style.display = "none";
+      openPrint(doc);
+    } catch(e){ alert("Impossibile aprire il DDT salvato."); }
+  });
+  $("#btnDismissBuffered")?.addEventListener("click", ()=>{
+    try{ localStorage.removeItem(BUF_KEY); }catch{}
+    if (bn) bn.style.display = "none";
+  });
+  if (localStorage.getItem(BUF_KEY)) { if (bn) bn.style.display = "block"; }
+
+  // Trigger robusti per prefill (ritorni da bfcache / focus / cross-tab)
+  window.addEventListener("pageshow", ()=>{ setTimeout(prefillFromVan, 0); });
+  window.addEventListener("focus",    ()=>{ setTimeout(prefillFromVan, 50); });
+  window.addEventListener("storage", (e)=>{ if(e.key === PREFILL_KEY && e.newValue){ prefillFromVan(); } });
+});
+</script>
+
+<!-- Archivio DDT -->
+<section class="wrap" style="margin-top:24px">
+  <div class="card">
+    <h3 style="margin:0 0 8px">Archivio DDT</h3>
+    <div id="ddt-archive-empty" style="opacity:.7">Nessun documento salvato.</div>
+    <table id="ddt-archive" style="width:100%;border-collapse:collapse;display:none">
+      <thead>
+        <tr>
+          <th style="text-align:left;border-bottom:1px solid #ddd;padding:6px">Data</th>
+          <th style="text-align:left;border-bottom:1px solid #ddd;padding:6px">Numero</th>
+          <th style="text-align:left;border-bottom:1px solid #ddd;padding:6px">Mittente</th>
+          <th style="text-align:left;border-bottom:1px solid #ddd;padding:6px">Destinatario</th>
+          <th style="text-align:right;border-bottom:1px solid #ddd;padding:6px">Colli</th>
+          <th style="text-align:left;border-bottom:1px solid #ddd;padding:6px">Righe</th>
+          <th style="text-align:center;border-bottom:1px solid #ddd;padding:6px">Azioni</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+</body>
+</html>
